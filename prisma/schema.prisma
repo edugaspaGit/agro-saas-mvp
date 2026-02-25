@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Client {
+  id         Int         @id @default(autoincrement())
+  name       String      @unique
+  createdAt  DateTime    @default(now())
+  lots       Lot[]
+  workOrders WorkOrder[]
+}
+
+model Lot {
+  id              Int             @id @default(autoincrement())
+  code            String          @unique
+  establishment   String
+  lotName         String
+  surfaceHa       Float
+  cropCurrent     String
+  clientId        Int
+  createdAt       DateTime        @default(now())
+  client          Client          @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  workOrderLines  WorkOrderLine[]
+}
+
+model Labor {
+  id           Int         @id @default(autoincrement())
+  name         String      @unique
+  abbreviation String
+  createdAt    DateTime    @default(now())
+  workOrders   WorkOrder[]
+}
+
+model Product {
+  id            Int                @id @default(autoincrement())
+  name          String             @unique
+  unit          String
+  minDose       Float?
+  maxDose       Float?
+  unitCost      Float?
+  createdAt     DateTime           @default(now())
+  lineProducts  WorkOrderProduct[]
+}
+
+model WorkOrder {
+  id           Int             @id @default(autoincrement())
+  orderNumber  Int
+  orderDate    DateTime
+  clientId     Int
+  laborId      Int
+  contractor   String
+  observations String?
+  pdfName      String
+  createdAt    DateTime        @default(now())
+  client       Client          @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  labor        Labor           @relation(fields: [laborId], references: [id], onDelete: Restrict)
+  lines        WorkOrderLine[]
+
+  @@unique([clientId, orderNumber])
+}
+
+model WorkOrderLine {
+  id            Int                @id @default(autoincrement())
+  workOrderId   Int
+  lotId         Int
+  moment        String
+  crop          String
+  hasHa         Float
+  hasTaskHa     Float
+  createdAt     DateTime           @default(now())
+  workOrder     WorkOrder          @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  lot           Lot                @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  products      WorkOrderProduct[]
+}
+
+model WorkOrderProduct {
+  id              Int            @id @default(autoincrement())
+  workOrderLineId Int
+  productId       Int
+  slotIndex       Int
+  dose            Float
+  totalQuantity   Float
+  unitSnapshot    String
+  createdAt       DateTime       @default(now())
+  workOrderLine   WorkOrderLine  @relation(fields: [workOrderLineId], references: [id], onDelete: Cascade)
+  product         Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+}
