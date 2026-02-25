@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import Link from "next/link";
 
 export default async function RegistrosPage() {
   const orders = await prisma.workOrder.findMany({
@@ -31,64 +32,120 @@ export default async function RegistrosPage() {
       lot: line.lot.lotName,
       has: line.hasHa,
       hasTask: line.hasTaskHa,
-      products: line.products.map((p) => `${p.product.name} (${p.dose} ${p.unitSnapshot})`),
+      products: line.products.map((p) => ({
+        label: p.product.name,
+        dose: p.dose,
+        unit: p.unitSnapshot,
+        total: p.totalQuantity,
+      })),
     })),
   );
 
   return (
-    <main className="mx-auto max-w-7xl p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Registros</h1>
-        <a className="rounded border px-3 py-2 text-sm" href="/orden">
-          Nueva Orden
-        </a>
-      </div>
+    <main className="shell">
+      <header className="panel p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="section-title">Historico</p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-white">Registros</h1>
+            <p className="mt-2 text-sm text-[var(--muted)]">
+              Vista consolidada de ordenes emitidas y sus productos por lote.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Link className="btn-ghost" href="/">
+              Inicio
+            </Link>
+            <Link className="btn-primary" href="/orden">
+              Nueva Orden
+            </Link>
+          </div>
+        </div>
 
-      <div className="overflow-x-auto rounded border">
-        <table className="min-w-full text-sm">
-          <thead className="bg-gray-100 text-left">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <article className="kpi">
+            <p className="text-xs text-[var(--muted)]">Filas</p>
+            <p className="mt-1 text-2xl font-semibold text-white">{rows.length}</p>
+          </article>
+          <article className="kpi">
+            <p className="text-xs text-[var(--muted)]">Ordenes</p>
+            <p className="mt-1 text-2xl font-semibold value-accent">{orders.length}</p>
+          </article>
+          <article className="kpi">
+            <p className="text-xs text-[var(--muted)]">Ultima Fecha</p>
+            <p className="mt-1 text-sm font-semibold value-good">
+              {orders[0] ? new Date(orders[0].orderDate).toLocaleDateString("es-AR") : "-"}
+            </p>
+          </article>
+          <article className="kpi">
+            <p className="text-xs text-[var(--muted)]">Estado</p>
+            <p className="mt-1 text-sm font-semibold value-warn">Sincronizado</p>
+          </article>
+        </div>
+      </header>
+
+      <section className="table-shell mt-6 overflow-x-auto">
+        <table className="min-w-[1300px] text-sm">
+          <thead className="table-head text-left">
             <tr>
-              <th className="p-2">N° ORDEN</th>
-              <th className="p-2">FECHA</th>
-              <th className="p-2">FIRMA COMERCIAL</th>
-              <th className="p-2">TAREA</th>
-              <th className="p-2">CONTRATISTA</th>
-              <th className="p-2">CAMPO</th>
-              <th className="p-2">MOMENTO</th>
-              <th className="p-2">CULTIVO</th>
-              <th className="p-2">LOTE</th>
-              <th className="p-2">HAS</th>
-              <th className="p-2">HAS TAREA</th>
-              <th className="p-2">PRODUCTOS</th>
+              <th className="p-3">N° ORDEN</th>
+              <th className="p-3">FECHA</th>
+              <th className="p-3">FIRMA COMERCIAL</th>
+              <th className="p-3">TAREA</th>
+              <th className="p-3">CONTRATISTA</th>
+              <th className="p-3">CAMPO</th>
+              <th className="p-3">MOMENTO</th>
+              <th className="p-3">CULTIVO</th>
+              <th className="p-3">LOTE</th>
+              <th className="p-3">HAS</th>
+              <th className="p-3">HAS TAREA</th>
+              <th className="p-3">PRODUCTOS</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row, idx) => (
-              <tr key={idx} className="border-t align-top">
-                <td className="p-2">{row.orderNumber}</td>
-                <td className="p-2">{new Date(row.date).toLocaleDateString("es-AR")}</td>
-                <td className="p-2">{row.client}</td>
-                <td className="p-2">{row.task}</td>
-                <td className="p-2">{row.contractor}</td>
-                <td className="p-2">{row.field}</td>
-                <td className="p-2">{row.moment}</td>
-                <td className="p-2">{row.crop}</td>
-                <td className="p-2">{row.lot}</td>
-                <td className="p-2">{row.has}</td>
-                <td className="p-2">{row.hasTask}</td>
-                <td className="p-2">{row.products.join(" | ")}</td>
+              <tr key={`${row.orderNumber}-${idx}`} className="table-row align-top">
+                <td className="p-3 font-semibold value-accent">{row.orderNumber}</td>
+                <td className="p-3 text-[#d0d9f7]">
+                  {new Date(row.date).toLocaleDateString("es-AR")}
+                </td>
+                <td className="p-3 text-white">{row.client}</td>
+                <td className="p-3 text-[#d6deff]">{row.task}</td>
+                <td className="p-3 text-[#c7cff0]">{row.contractor}</td>
+                <td className="p-3 text-[#c7cff0]">{row.field}</td>
+                <td className="p-3 text-[#c7cff0]">{row.moment}</td>
+                <td className="p-3 text-[#c7cff0]">{row.crop}</td>
+                <td className="p-3 text-[#c7cff0]">{row.lot}</td>
+                <td className="p-3 text-[#e8edff]">{row.has}</td>
+                <td className="p-3 text-[#e8edff]">{row.hasTask}</td>
+                <td className="p-3">
+                  <div className="grid gap-2">
+                    {row.products.map((p, i) => (
+                      <div
+                        key={`${p.label}-${i}`}
+                        className="rounded-md border border-[#1b2344] bg-[#0a1021] px-2 py-1"
+                      >
+                        <p className="text-xs font-semibold text-[#d9e0ff]">{p.label}</p>
+                        <p className="text-xs text-[var(--muted)]">
+                          {p.dose} {p.unit} | Total:{" "}
+                          <span className="value-good">{p.total}</span>
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </td>
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={12} className="p-4 text-center text-gray-500">
-                  Sin registros todavía.
+                <td colSpan={12} className="p-8 text-center text-[var(--muted)]">
+                  Sin registros todavia.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
-      </div>
+      </section>
     </main>
   );
 }

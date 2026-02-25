@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 type CatalogClient = { id: number; name: string };
@@ -35,10 +36,10 @@ export default function OrdenPage() {
   const [catalogs, setCatalogs] = useState<BootstrapResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState<string>("");
+  const [message, setMessage] = useState("");
 
-  const [clientId, setClientId] = useState<number>(0);
-  const [laborId, setLaborId] = useState<number>(0);
+  const [clientId, setClientId] = useState(0);
+  const [laborId, setLaborId] = useState(0);
   const [contractor, setContractor] = useState("PROPIO");
   const [moment, setMoment] = useState("PRESIEMBRA");
   const [observations, setObservations] = useState("");
@@ -63,8 +64,23 @@ export default function OrdenPage() {
     return catalogs.lots.filter((l) => l.client.id === clientId);
   }, [catalogs, clientId]);
 
+  const selectedLots = useMemo(
+    () => lotRows.filter((l) => l.lotId > 0 && l.hasTaskHa > 0).length,
+    [lotRows],
+  );
+  const selectedProducts = useMemo(
+    () => productRows.filter((p) => p.productId > 0 && p.dose > 0).length,
+    [productRows],
+  );
+
   if (loading || !catalogs) {
-    return <main className="p-8">Loading...</main>;
+    return (
+      <main className="shell">
+        <section className="panel p-8">
+          <p className="text-sm text-[var(--muted)]">Cargando catalogos...</p>
+        </section>
+      </main>
+    );
   }
 
   async function submitOrder() {
@@ -101,75 +117,121 @@ export default function OrdenPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl p-6">
-      <h1 className="text-2xl font-semibold">Orden de Trabajo</h1>
-      <p className="mt-1 text-sm text-gray-600">
-        MVP SaaS para reemplazar el flujo de Excel.
-      </p>
+    <main className="shell">
+      <header className="panel p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="section-title">Operacion</p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-white">
+              Orden de Trabajo
+            </h1>
+            <p className="mt-2 text-sm text-[var(--muted)]">
+              Carga de orden, validacion operativa y registro historico.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Link className="btn-ghost" href="/">
+              Inicio
+            </Link>
+            <Link className="btn-muted" href="/registros">
+              Ver Registros
+            </Link>
+          </div>
+        </div>
 
-      <section className="mt-6 grid gap-4 rounded border p-4 md:grid-cols-2">
-        <label className="grid gap-1 text-sm">
-          Cliente
-          <select
-            className="rounded border p-2"
-            value={clientId}
-            onChange={(e) => setClientId(Number(e.target.value))}
-          >
-            {catalogs.clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-sm">
-          Labor
-          <select
-            className="rounded border p-2"
-            value={laborId}
-            onChange={(e) => setLaborId(Number(e.target.value))}
-          >
-            {catalogs.labors.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-sm">
-          Contratista
-          <input
-            className="rounded border p-2"
-            value={contractor}
-            onChange={(e) => setContractor(e.target.value)}
-          />
-        </label>
-        <label className="grid gap-1 text-sm">
-          Momento
-          <input
-            className="rounded border p-2"
-            value={moment}
-            onChange={(e) => setMoment(e.target.value)}
-          />
-        </label>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <article className="kpi">
+            <p className="text-xs text-[var(--muted)]">Cliente activo</p>
+            <p className="mt-1 text-sm font-semibold text-white">
+              {catalogs.clients.find((c) => c.id === clientId)?.name ?? "-"}
+            </p>
+          </article>
+          <article className="kpi">
+            <p className="text-xs text-[var(--muted)]">Lotes listos</p>
+            <p className="mt-1 text-xl font-semibold value-accent">{selectedLots}</p>
+          </article>
+          <article className="kpi">
+            <p className="text-xs text-[var(--muted)]">Productos listos</p>
+            <p className="mt-1 text-xl font-semibold value-good">{selectedProducts}</p>
+          </article>
+          <article className="kpi">
+            <p className="text-xs text-[var(--muted)]">Estado</p>
+            <p className="mt-1 text-sm font-semibold value-warn">
+              {submitting ? "Guardando..." : "Edicion"}
+            </p>
+          </article>
+        </div>
+      </header>
+
+      <section className="panel mt-6 p-5">
+        <p className="section-title">Cabecera</p>
+        <div className="mt-3 grid gap-4 md:grid-cols-2">
+          <label className="grid gap-1">
+            <span className="field-label">Cliente</span>
+            <select
+              className="ui-select"
+              value={clientId}
+              onChange={(e) => setClientId(Number(e.target.value))}
+            >
+              {catalogs.clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1">
+            <span className="field-label">Labor</span>
+            <select
+              className="ui-select"
+              value={laborId}
+              onChange={(e) => setLaborId(Number(e.target.value))}
+            >
+              {catalogs.labors.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1">
+            <span className="field-label">Contratista</span>
+            <input
+              className="ui-input"
+              value={contractor}
+              onChange={(e) => setContractor(e.target.value)}
+            />
+          </label>
+          <label className="grid gap-1">
+            <span className="field-label">Momento</span>
+            <input
+              className="ui-input"
+              value={moment}
+              onChange={(e) => setMoment(e.target.value)}
+            />
+          </label>
+        </div>
       </section>
 
-      <section className="mt-6 rounded border p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-medium">Lotes</h2>
+      <section className="panel mt-6 p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="section-title">Lotes</p>
           <button
-            className="rounded border px-3 py-1 text-sm"
+            className="btn-ghost"
             onClick={() => setLotRows((prev) => [...prev, { lotId: 0, hasTaskHa: 0 }])}
             type="button"
           >
-            + Lote
+            + Agregar lote
           </button>
         </div>
         <div className="mt-3 grid gap-3">
           {lotRows.map((row, idx) => (
-            <div key={idx} className="grid grid-cols-1 gap-2 md:grid-cols-3">
+            <div
+              key={idx}
+              className="grid gap-2 rounded-xl border border-[#1b2344] bg-[#080d18] p-3 md:grid-cols-[2fr_1fr_auto]"
+            >
               <select
-                className="rounded border p-2"
+                className="ui-select"
                 value={row.lotId}
                 onChange={(e) => {
                   const lotId = Number(e.target.value);
@@ -186,7 +248,7 @@ export default function OrdenPage() {
                 ))}
               </select>
               <input
-                className="rounded border p-2"
+                className="ui-input"
                 type="number"
                 step="0.01"
                 placeholder="Has tarea"
@@ -199,7 +261,7 @@ export default function OrdenPage() {
                 }}
               />
               <button
-                className="rounded border px-3 py-2 text-sm md:justify-self-start"
+                className="btn-ghost"
                 onClick={() => setLotRows((prev) => prev.filter((_, i) => i !== idx))}
                 type="button"
               >
@@ -210,90 +272,106 @@ export default function OrdenPage() {
         </div>
       </section>
 
-      <section className="mt-6 rounded border p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-medium">Productos</h2>
+      <section className="panel mt-6 p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="section-title">Productos</p>
           <button
-            className="rounded border px-3 py-1 text-sm"
+            className="btn-ghost"
             onClick={() =>
               setProductRows((prev) => [...prev, { productId: 0, dose: 0 }].slice(0, 6))
             }
             type="button"
           >
-            + Producto
+            + Agregar producto
           </button>
         </div>
         <div className="mt-3 grid gap-3">
-          {productRows.map((row, idx) => (
-            <div key={idx} className="grid grid-cols-1 gap-2 md:grid-cols-3">
-              <select
-                className="rounded border p-2"
-                value={row.productId}
-                onChange={(e) => {
-                  const productId = Number(e.target.value);
-                  setProductRows((prev) =>
-                    prev.map((x, i) => (i === idx ? { ...x, productId } : x)),
-                  );
-                }}
+          {productRows.map((row, idx) => {
+            const selectedProduct = catalogs.products.find((p) => p.id === row.productId);
+            const hasDoseRule =
+              selectedProduct &&
+              (selectedProduct.minDose !== null || selectedProduct.maxDose !== null);
+            return (
+              <div
+                key={idx}
+                className="grid gap-2 rounded-xl border border-[#1b2344] bg-[#080d18] p-3 md:grid-cols-[2fr_1fr_auto]"
               >
-                <option value={0}>Seleccionar producto</option>
-                {catalogs.products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.unit})
-                  </option>
-                ))}
-              </select>
-              <input
-                className="rounded border p-2"
-                type="number"
-                step="0.0001"
-                placeholder="Dosis"
-                value={row.dose || ""}
-                onChange={(e) => {
-                  const dose = Number(e.target.value);
-                  setProductRows((prev) =>
-                    prev.map((x, i) => (i === idx ? { ...x, dose } : x)),
-                  );
-                }}
-              />
-              <button
-                className="rounded border px-3 py-2 text-sm md:justify-self-start"
-                onClick={() => setProductRows((prev) => prev.filter((_, i) => i !== idx))}
-                type="button"
-              >
-                Eliminar
-              </button>
-            </div>
-          ))}
+                <div className="grid gap-1">
+                  <select
+                    className="ui-select"
+                    value={row.productId}
+                    onChange={(e) => {
+                      const productId = Number(e.target.value);
+                      setProductRows((prev) =>
+                        prev.map((x, i) => (i === idx ? { ...x, productId } : x)),
+                      );
+                    }}
+                  >
+                    <option value={0}>Seleccionar producto</option>
+                    {catalogs.products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.unit})
+                      </option>
+                    ))}
+                  </select>
+                  {hasDoseRule && (
+                    <p className="text-xs text-[var(--muted)]">
+                      Min: {selectedProduct?.minDose ?? "-"} | Max: {selectedProduct?.maxDose ?? "-"}
+                    </p>
+                  )}
+                </div>
+                <input
+                  className="ui-input"
+                  type="number"
+                  step="0.0001"
+                  placeholder="Dosis"
+                  value={row.dose || ""}
+                  onChange={(e) => {
+                    const dose = Number(e.target.value);
+                    setProductRows((prev) =>
+                      prev.map((x, i) => (i === idx ? { ...x, dose } : x)),
+                    );
+                  }}
+                />
+                <button
+                  className="btn-ghost"
+                  onClick={() => setProductRows((prev) => prev.filter((_, i) => i !== idx))}
+                  type="button"
+                >
+                  Eliminar
+                </button>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      <section className="mt-6 rounded border p-4">
-        <label className="grid gap-1 text-sm">
-          Observaciones
-          <textarea
-            className="min-h-24 rounded border p-2"
-            value={observations}
-            onChange={(e) => setObservations(e.target.value)}
-          />
-        </label>
+      <section className="panel mt-6 p-5">
+        <p className="section-title">Observaciones</p>
+        <textarea
+          className="ui-textarea mt-3"
+          value={observations}
+          onChange={(e) => setObservations(e.target.value)}
+        />
       </section>
 
-      <div className="mt-6 flex gap-3">
+      <div className="mt-6 flex flex-wrap gap-3">
         <button
-          className="rounded bg-black px-4 py-2 text-white disabled:opacity-50"
+          className="btn-primary disabled:opacity-50"
           onClick={submitOrder}
           disabled={submitting}
           type="button"
         >
           {submitting ? "Guardando..." : "Submit + Register"}
         </button>
-        <a className="rounded border px-4 py-2" href="/registros">
+        <Link className="btn-muted" href="/registros">
           Ver Registros
-        </a>
+        </Link>
       </div>
 
-      {message && <p className="mt-4 rounded border p-3 text-sm">{message}</p>}
+      {message && (
+        <p className="panel mt-4 border px-4 py-3 text-sm text-[#d8e0ff]">{message}</p>
+      )}
     </main>
   );
 }
